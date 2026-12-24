@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud Video Transcoder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .debug-info {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        .upload-container {
+            border: 3px dashed #e0e6ed;
+            border-radius: 20px;
+            padding: 50px 30px;
+            text-align: center;
+            margin: 20px 0;
+            background: #f8fafc;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-container.dragover {
+            border-color: #667eea;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            transform: scale(1.02);
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .test-btn {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            margin: 10px;
+        }
+
+        .progress-section {
+            margin: 30px 0;
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 25px;
+            background: #e2e8f0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 15px;
+        }
+
+        .status {
+            margin: 15px 0;
+            padding: 15px 20px;
+            border-radius: 15px;
+            font-weight: 500;
+            word-wrap: break-word;
+        }
+
+        .status.success {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            color: #155724;
+        }
+
+        .status.error {
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            color: #721c24;
+        }
+
+        .status.info {
+            background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%);
+            color: #0c5460;
+        }
+
+        .video-item {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 15px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .download-links {
+            margin-top: 15px;
+        }
+
+        .download-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            margin: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+        }
+
+        .check-status-btn {
+            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 Cloud Video Transcoder</h1>
+            <p>Upload, transcode, and download your videos in multiple resolutions</p>
+        </div>
+
+        <div class="content">
+            <!-- Debug Information -->
+            <div class="debug-info" id="debugInfo">
+                <strong>🔧 Debug Information:</strong><br>
+                <span id="debugText">Initializing...</span>
+            </div>
+
+            <!-- Test API Connection -->
+            <div style="text-align: center; margin-bottom: 20px;">
+                <button class="test-btn" onclick="testApiConnection()">🔍 Test API Connection</button>
+                <button class="test-btn" onclick="testCorsOptions()">🌐 Test CORS</button>
+            </div>
+
+	   
+            <!-- Upload Section -->
+            <div class="upload-container" id="uploadContainer">
+                <input type="file" id="videoFile" accept="video/*" style="display: none;">
+                <div>
+                    <div style="font-size: 4rem; margin-bottom: 20px;">📁</div>
+                    <h3>Drop video files here or click to browse</h3>
+                    <p>Supported formats: MP4, AVI, MOV, MKV, WebM</p>
+                    <button type="button" class="upload-btn" onclick="document.getElementById('videoFile').click()">
+                        Choose Video File
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progress Section -->
+            <div class="progress-section" id="progressSection">
+                <h4>Uploading your video...</h4>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div id="progressText">0%</div>
+            </div>
+
+            <!-- Status Section -->
+            <div id="statusSection"></div>
+
+            <!-- Videos Section -->
+            
+        </div>
+    </div>
+
+    <script>
+        // Configuration - UPDATE THESE WITH YOUR ACTUAL ENDPOINTS
+        const CONFIG = {
+            // Replace with your actual API Gateway endpoints
+            UPLOAD_API: 'https://kfs391f089.execute-api.us-east-1.amazonaws.com/prod/upload',
+            STATUS_API: 'https://kfs391f089.execute-api.us-east-1.amazonaws.com/prod/status',
+	    DOWNLOAD_API: 'https://5js8mu2qd7.execute-api.us-east-1.amazonaws.com/prod/presign-download',
+            MAX_FILE_SIZE: 500 * 1024 * 1024, // 500MB
+            
+            // Debug mode
+            DEBUG: true
+        };
+
+        const uploadContainer = document.getElementById('uploadContainer');
+        const videoFile = document.getElementById('videoFile');
+        const statusSection = document.getElementById('statusSection');
+        const progressSection = document.getElementById('progressSection');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+       // const videosSection = document.getElementById('videosSection');
+        const debugInfo = document.getElementById('debugInfo');
+        const debugText = document.getElementById('debugText');
+
+        // Store uploaded videos
+        let uploadedVideos = JSON.parse(localStorage.getItem('uploadedVideos') || '[]');
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDebugInfo('Page loaded successfully');
+            displayUploadedVideos();
+            
+            // Auto-test API connection on load
+            setTimeout(testApiConnection, 1000);
+        });
+
+        function updateDebugInfo(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            debugText.innerHTML = `[${timestamp}] ${message}`;
+            if (CONFIG.DEBUG) {
+                console.log(`[DEBUG] ${message}`);
+            }
+        }
+
+
+
+// Test API connection
+        async function testApiConnection() {
+            updateDebugInfo('Testing API connection...');
+            
+            try {
+                const response = await fetch(CONFIG.UPLOAD_API, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        fileName: 'test.mp4',
+                        fileType: 'video/mp4'
+                    })
+                });
+
+                updateDebugInfo(`API Response: ${response.status} ${response.statusText}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    showStatus('✅ API connection successful!', 'success');
+                    updateDebugInfo('API connection test passed');
+                } else {
+                    const errorText = await response.text();
+                    showStatus(`❌ API Error: ${response.status} - ${errorText}`, 'error');
+                    updateDebugInfo(`API Error: ${response.status} - ${errorText}`);
+                }
+            } catch (error) {
+                showStatus(`❌ Connection failed: ${error.message}`, 'error');
+                updateDebugInfo(`Connection error: ${error.message}`);
+            }
+        }
+
+        // Test CORS OPTIONS request
+        async function testCorsOptions() {
+            updateDebugInfo('Testing CORS OPTIONS request...');
+            
+            try {
+                const response = await fetch(CONFIG.UPLOAD_API, {
+                    method: 'OPTIONS',
+                    headers: {
+                        'Origin': window.location.origin,
+                        'Access-Control-Request-Method': 'POST',
+                        'Access-Control-Request-Headers': 'Content-Type'
+                    }
+                });
+
+                updateDebugInfo(`CORS Response: ${response.status} ${response.statusText}`);
+                
+                if (response.ok) {
+                    showStatus('✅ CORS configuration is working!', 'success');
+                    updateDebugInfo('CORS test passed');
+                } else {
+                    showStatus(`❌ CORS Error: ${response.status}`, 'error');
+                    updateDebugInfo(`CORS Error: ${response.status}`);
+                }
+            } catch (error) {
+                showStatus(`❌ CORS test failed: ${error.message}`, 'error');
+                updateDebugInfo(`CORS error: ${error.message}`);
+            }
+        }
+
+
+
+
+        // Drag and drop functionality
+        uploadContainer.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadContainer.classList.add('dragover');
+        });
+
+        uploadContainer.addEventListener('dragleave', () => {
+            uploadContainer.classList.remove('dragover');
+        });
+
+        uploadContainer.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadContainer.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileUpload(files[0]);
+            }
+        });
+
+        uploadContainer.addEventListener('click', () => {
+            videoFile.click();
+        });
+
+        videoFile.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileUpload(e.target.files[0]);
+            }
+        });
+
+        async function handleFileUpload(file) {
+            try {
+                updateDebugInfo(`Starting upload for: ${file.name} (${formatFileSize(file.size)})`);
+                
+                // Validate file
+                if (file.size > CONFIG.MAX_FILE_SIZE) {
+                    throw new Error(`File size exceeds maximum allowed size (${formatFileSize(CONFIG.MAX_FILE_SIZE)})`);
+                }
+
+                if (!file.type.startsWith('video/')) {
+                    throw new Error('Please select a video file');
+                }
+
+                showStatus('🚀 Getting upload URL...', 'info');
+                progressSection.style.display = 'block';
+
+                updateDebugInfo('Requesting presigned URL from API...');
+
+                // Get presigned URL with detailed error handling
+                const requestBody = {
+                    fileName: file.name,
+                    fileType: file.type
+                };
+
+                updateDebugInfo(`Request body: ${JSON.stringify(requestBody)}`);
+
+                const response = await fetch(CONFIG.UPLOAD_API, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                updateDebugInfo(`API Response: ${response.status} ${response.statusText}`);
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    updateDebugInfo(`API Error Response: ${errorText}`);
+                    throw new Error(`API Error: ${response.status} - ${errorText}`);
+                }
+
+                const responseData = await response.json();
+                updateDebugInfo(`Received response: ${JSON.stringify(responseData, null, 2)}`);
+
+                const { uploadURL, key, fileName, timestamp } = responseData;
+
+                if (!uploadURL) {
+                    throw new Error('No upload URL received from API');
+                }
+
+                updateDebugInfo('Starting S3 upload...');
+
+                // Upload file to S3
+                await uploadToS3(uploadURL, file);
+
+                // Store video info
+                const videoInfo = {
+                    fileName: fileName,
+                    originalName: file.name,
+                    key: key,
+                    timestamp: timestamp,
+                    uploadedAt: new Date().toISOString(),
+                    status: 'PROCESSING'
+                };
+
+                uploadedVideos.unshift(videoInfo);
+                localStorage.setItem('uploadedVideos', JSON.stringify(uploadedVideos));
+
+                showStatus('✅ Upload successful! Video is being processed...', 'success');
+                updateDebugInfo('Upload completed successfully');
+                displayUploadedVideos();
+                resetForm();
+
+            } catch (error) {
+                console.error('Upload error:', error);
+                updateDebugInfo(`Upload failed: ${error.message}`);
+                showStatus(`❌ Upload failed: ${error.message}`, 'error');
+                progressSection.style.display = 'none';
+            }
+        }
+
+        async function uploadToS3(uploadURL, file) {
+            return new Promise((resolve, reject) => {
+                updateDebugInfo('Creating XMLHttpRequest for S3 upload...');
+                
+                const xhr = new XMLHttpRequest();
+
+                xhr.upload.addEventListener('progress', (e) => {
+                    if (e.lengthComputable) {
+                        const percentComplete = (e.loaded / e.total) * 100;
+                        progressFill.style.width = percentComplete + '%';
+                        progressText.textContent = Math.round(percentComplete) + '%';
+                        
+                        if (percentComplete % 25 === 0) { // Log every 25%
+                            updateDebugInfo(`Upload progress: ${Math.round(percentComplete)}%`);
+                        }
+                    }
+                });
+
+                xhr.addEventListener('load', () => {
+                    updateDebugInfo(`S3 upload completed with status: ${xhr.status}`);
+                    
+                    if (xhr.status === 200) {
+                        progressSection.style.display = 'none';
+                        resolve();
+                    } else {
+                        reject(new Error(`S3 upload failed with status: ${xhr.status}`));
+                    }
+                });
+
+                xhr.addEventListener('error', (e) => {
+                    updateDebugInfo(`S3 upload error: ${e.message || 'Network error'}`);
+                    reject(new Error('S3 upload failed - network error'));
+                });
+
+                xhr.addEventListener('timeout', () => {
+                    updateDebugInfo('S3 upload timeout');
+                    reject(new Error('S3 upload failed - timeout'));
+                });
+
+                updateDebugInfo(`Opening PUT request to: ${uploadURL.substring(0, 100)}...`);
+                xhr.open('PUT', uploadURL);
+                xhr.setRequestHeader('Content-Type', file.type);
+                xhr.timeout = 300000; // 5 minutes
+                xhr.send(file);
+            });
+        }
+
+        async function checkVideoStatus(fileName, index) {
+            try {
+                updateDebugInfo(`Checking status for: ${fileName}`);
+                
+                const response = await fetch(`${CONFIG.STATUS_API}/${fileName}`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                updateDebugInfo(`Status check response: ${response.status} ${response.statusText}`);
+                
+                if (!response.ok) {
+                    throw new Error(`Status check failed: ${response.status}`);
+                }
+
+                const result = await response.json();
+                updateDebugInfo(`Status result: ${JSON.stringify(result, null, 2)}`);
+                
+                // Update video status
+                uploadedVideos[index].status = result.status;
+                uploadedVideos[index].lastChecked = new Date().toISOString();
+                
+                if (result.status === 'COMPLETE') {
+                    uploadedVideos[index].downloadUrls = result.downloadUrls;
+                    uploadedVideos[index].completedAt = result.completedAt;
+                } else if (result.status === 'ERROR') {
+                    uploadedVideos[index].errorMessage = result.errorMessage;
+                }
+
+                localStorage.setItem('uploadedVideos', JSON.stringify(uploadedVideos));
+                displayUploadedVideos();
+
+            } catch (error) {
+                console.error('Status check error:', error);
+                updateDebugInfo(`Status check error: ${error.message}`);
+                showStatus(`❌ Status check failed: ${error.message}`, 'error');
+            }
+        }
+
+        function displayUploadedVideos() {
+            const container = videosSection;
+            
+            // Clear existing content except title
+            const title = container.querySelector('h3');
+            container.innerHTML = '';
+            container.appendChild(title);
+
+            if (uploadedVideos.length === 0) {
+                const noVideosDiv = document.createElement('div');
+                noVideosDiv.style.textAlign = 'center';
+                noVideosDiv.style.color = '#666';
+                noVideosDiv.style.padding = '20px';
+                noVideosDiv.innerHTML = 'No videos uploaded yet. Upload your first video above!';
+                container.appendChild(noVideosDiv);
+                return;
+            }
+
+            uploadedVideos.forEach((video, index) => {
+                const videoDiv = document.createElement('div');
+                videoDiv.className = 'video-item';
+                
+                let statusBadge = '';
+                let downloadSection = '';
+                
+                if (video.status === 'PROCESSING') {
+                    statusBadge = '<span style="background: #ffc107; color: #212529; padding: 5px 10px; border-radius: 15px; font-size: 12px;">🔄 Processing</span>';
+                } else if (video.status === 'COMPLETE') {
+                    statusBadge = '<span style="background: #28a745; color: white; padding: 5px 10px; border-radius: 15px; font-size: 12px;">✅ Complete</span>';
+                    
+                    if (video.downloadUrls) {
+                        downloadSection = '<div class="download-links"><strong>Download Links:</strong><br>';
+                        
+                        if (video.downloadUrls.mp4) {
+                            Object.entries(video.downloadUrls.mp4).forEach(([resolution, url]) => {
+                                downloadSection += `<a href="${url}" class="download-btn" download>MP4 ${resolution}</a>`;
+                            });
+                        }
+                        
+                        if (video.downloadUrls.hls) {
+                            Object.entries(video.downloadUrls.hls).forEach(([resolution, url]) => {
+                                if (resolution !== 'master') {
+                                    downloadSection += `<a href="${url}" class="download-btn" download>HLS ${resolution}</a>`;
+                                }
+                            });
+                        }
+                        
+                        downloadSection += '</div>';
+                    }
+                } else if (video.status === 'ERROR') {
+                    statusBadge = '<span style="background: #dc3545; color: white; padding: 5px 10px; border-radius: 15px; font-size: 12px;">❌ Error</span>';
+                }
+
+                videoDiv.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <div>
+                            <strong>📹 ${video.originalName}</strong>
+                            ${statusBadge}
+                        
+                    <div style="font-size: 14px; color: #666; margin-bottom: 10px;">
+                        <div>Uploaded: ${new Date(video.uploadedAt).toLocaleString()}</div>
+                        ${video.completedAt ? `<div>Completed: ${new Date(video.completedAt).toLocaleString()}</div>` : ''}
+                        ${video.lastChecked ? `<div>Last Checked: ${new Date(video.lastChecked).toLocaleString()}</div>` : ''}
+                        ${video.errorMessage ? `<div style="color: #dc3545;">Error: ${video.errorMessage}</div>` : ''}
+                    </div>
+                    ${downloadSection}
+                `;
+                
+                container.appendChild(videoDiv);
+            });
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.createElement('div');
+            statusDiv.className = `status ${type}`;
+            statusDiv.innerHTML = message;
+            
+            statusSection.innerHTML = '';
+            statusSection.appendChild(statusDiv);
+            
+            if (type === 'info') {
+                setTimeout(() => {
+                    statusDiv.style.opacity = '0';
+                    setTimeout(() => statusDiv.remove(), 300);
+                }, 5000);
+            }
+        }
+
+        function resetForm() {
+            videoFile.value = '';
+            progressFill.style.width = '0%';
+            progressText.textContent = '0%';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+    </script>
+</body>
+</html>
