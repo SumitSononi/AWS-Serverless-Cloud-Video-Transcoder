@@ -61,19 +61,30 @@ flowchart LR
 | :---: | 
 | ![UI Upload](screenshots/ui/upload-screen.png) | 
 
+
+
 ### ☁️ AWS Services Configuration
 
 | S3 Buckets & Event Trigger | API Gateway Setup |
 | :---: | :---: |
 | ![S3 Buckets](screenshots/aws-services/s3-buckets.png) | ![API Gateway](screenshots/aws-services/api-gateway.png) |
 
+
+
+
 | Lambda: `presign1818` | Lambda: `sksumit` |
 | :---: | :---: |
 | ![Lambda Presign](screenshots/aws-services/lambda-presign1818.png) | ![Lambda MediaConvert](screenshots/aws-services/lambda-sksumit.png) |
 
+
+
+
 | AWS Elemental MediaConvert Job |
 | :---: |
 | ![MediaConvert Job](screenshots/aws-services/mediaconvert-job.png) |
+
+
+
 
 ---
 
